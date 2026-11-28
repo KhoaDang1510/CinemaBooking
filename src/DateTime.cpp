@@ -2,6 +2,8 @@
 #include <sstream>
 #include <iomanip>
 #include <tuple>
+#include <ctime>
+#include <stdexcept>
 
 static bool isLeap(int y) {
     return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
@@ -13,14 +15,29 @@ static int daysInMonth(int m, int y) {
 }
 
 DateTime::DateTime(int d, int m, int y, int h, int mi)
-    : day(d), month(m), year(y), hour(h), minute(mi) {}
+    : day(d), month(m), year(y), hour(h), minute(mi) {
+    if (m < 1 || m > 12 || d < 1 || d > daysInMonth(m, y) ||
+        h < 0 || h > 23 || mi < 0 || mi > 59)
+        throw std::invalid_argument("Ngay gio khong hop le");
+}
 
-DateTime DateTime::fromString(const std::string& s) {
+DateTime DateTime::fromString(const std::string& input) {
+    std::string s = input;
+    for (char& c : s) if (c == 'T') c = ' ';   // "2026-12-05T19:30" -> "2026-12-05 19:30"
     int y, m, d, h, mi;
     char c1, c2, c3;   // cac dau '-', '-', ':'
     std::istringstream iss(s);
-    iss >> y >> c1 >> m >> c2 >> d >> h >> c3 >> mi;
+    if (!(iss >> y >> c1 >> m >> c2 >> d >> h >> c3 >> mi) ||
+        c1 != '-' || c2 != '-' || c3 != ':')
+        throw std::invalid_argument("Sai dinh dang ngay gio: " + input);
     return DateTime(d, m, y, h, mi);
+}
+
+DateTime DateTime::now() {
+    std::time_t t = std::time(nullptr);
+    std::tm* lt = std::localtime(&t);
+    return DateTime(lt->tm_mday, lt->tm_mon + 1, lt->tm_year + 1900,
+                    lt->tm_hour, lt->tm_min);
 }
 
 std::string DateTime::toString() const {
@@ -31,6 +48,9 @@ std::string DateTime::toString() const {
     return oss.str();
 }
 
+int DateTime::getDay() const { return day; }
+int DateTime::getMonth() const { return month; }
+int DateTime::getYear() const { return year; }
 int DateTime::getHour() const { return hour; }
 int DateTime::getMinute() const { return minute; }
 

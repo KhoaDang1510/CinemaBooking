@@ -7,6 +7,11 @@ file(GLOB_RECURSE SOURCES src/*.cpp)
 add_executable(cinema ${SOURCES})
 target_include_directories(cinema PRIVATE include)
 
+# Duong dan toi thu muc du lieu va giao dien (de chay o dau cung tim thay)
+target_compile_definitions(cinema PRIVATE
+    DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+    WEB_DIR="${CMAKE_SOURCE_DIR}/web")
+
 if(WIN32)
     target_link_libraries(cinema PRIVATE ws2_32 mswsock)
     target_compile_definitions(cinema PRIVATE _WIN32_WINNT=0x0A00)
