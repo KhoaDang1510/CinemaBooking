@@ -232,6 +232,32 @@ td .danger, td .secondary { padding: 4px 10px; font-size: 13px; }
 .toast.error { border-color: #7a2a2e; color: #ffb3b5; }
 .empty { text-align: center; padding: 40px; color: var(--muted); background: var(--panel); border-radius: var(--radius); border: 1px dashed var(--line); }
 
+/* ---------- Chuc nang sang tao ---------- */
+.mood-box { margin-bottom: 18px; }
+.mood-box h3 { margin: 0 0 10px; font-size: 16px; }
+.genre-chip.mood.active { background: #6b3fd1; border-color: #6b3fd1; }
+.rule-tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; margin: 4px 4px 0 0; }
+.rule-tag.down { background: #143323; color: #5fd796; }
+.rule-tag.up { background: #3a2414; color: #ffb36b; }
+.assistant { background: #1d1830; border: 1px solid #3b2f63; border-radius: 10px; padding: 14px; margin-bottom: 18px; }
+.assistant h4 { margin: 0 0 10px; }
+.assistant-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.assistant-row label { margin-bottom: 8px; }
+.assistant .secondary { margin-top: 8px; }
+.seat.suggested { animation: pulse 1s ease-in-out 3; }
+@keyframes pulse { 50% { transform: scale(1.18); box-shadow: 0 0 12px var(--ok); } }
+.exits { display: flex; justify-content: space-between; margin-top: 14px; font-size: 12px; color: var(--muted); }
+.check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.check-item { display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; color: var(--text); }
+.check-item input { width: auto; margin: 0; }
+.check-item:has(input:checked) { border-color: var(--accent); background: #22171a; }
+.plan-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+.plan-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.plan-head h3 { margin: 0; }
+.timeline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.tl-item { background: var(--panel-2); border-radius: 10px; padding: 10px 14px; min-width: 190px; }
+.gap-chip { font-size: 13px; color: var(--muted); padding: 4px 10px; border: 1px dashed var(--line); border-radius: 999px; }
+
 @media (max-width: 860px) {
   .booking-layout { grid-template-columns: 1fr; }
   .summary { position: static; }

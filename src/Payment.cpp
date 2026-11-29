@@ -15,20 +15,20 @@ std::unique_ptr<Payment> Payment::create(const std::string& code) {
 
 // Tien mat: khong phi
 std::string CashPayment::getCode() const { return "CASH"; }
-std::string CashPayment::getName() const { return "Tien mat tai quay"; }
-std::string CashPayment::getNote() const { return "Khong phi"; }
+std::string CashPayment::getName() const { return "Tiền mặt tại quầy"; }
+std::string CashPayment::getNote() const { return "Không mất phí"; }
 double CashPayment::adjustment(double) const { return 0; }
 
 // The ngan hang: phi 1%
 std::string CardPayment::getCode() const { return "CARD"; }
-std::string CardPayment::getName() const { return "The ngan hang"; }
-std::string CardPayment::getNote() const { return "Phi xu ly 1%"; }
+std::string CardPayment::getName() const { return "Thẻ ngân hàng"; }
+std::string CardPayment::getNote() const { return "Phí xử lý 1%"; }
 double CardPayment::adjustment(double amount) const { return amount * 0.01; }
 
 // Vi MoMo: giam 5%, toi da 20.000d
 std::string MomoPayment::getCode() const { return "MOMO"; }
-std::string MomoPayment::getName() const { return "Vi MoMo"; }
-std::string MomoPayment::getNote() const { return "Giam 5% (toi da 20.000d)"; }
+std::string MomoPayment::getName() const { return "Ví MoMo"; }
+std::string MomoPayment::getNote() const { return "Giảm 5% (tối đa 20.000đ)"; }
 double MomoPayment::adjustment(double amount) const {
     return -std::min(amount * 0.05, 20000.0);
 }

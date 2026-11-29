@@ -1,5 +1,7 @@
 #include "WebServer.h"
 #include "crow_all.h"
+#include "TextUtil.h"
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -97,6 +99,14 @@ json toJson(const ShowtimeView& s) {
     j["start"] = s.start;
     j["end"] = s.end;
     j["basePrice"] = s.basePrice;
+    j["finalPrice"] = s.finalPrice;
+    json::list rules;
+    for (const auto& r : s.rules) {
+        json item;
+        item = r;
+        rules.push_back(std::move(item));
+    }
+    j["rules"] = json(std::move(rules));
     j["available"] = s.available;
     j["total"] = s.total;
     j["upcoming"] = s.upcoming;
@@ -189,6 +199,33 @@ json toJson(const Stats& s) {
     return j;
 }
 
+json toJson(const MarathonPlanView& p) {
+    json j;
+    json::list shows, gaps;
+    for (const auto& s : p.shows) shows.push_back(toJson(s));
+    for (int g : p.gaps) {
+        json item;
+        item = g;
+        gaps.push_back(std::move(item));
+    }
+    j["shows"] = json(std::move(shows));
+    j["gaps"] = json(std::move(gaps));
+    j["totalGap"] = p.totalGap;
+    return j;
+}
+
+json toJson(const std::string& s) {
+    json j;
+    j = s;
+    return j;
+}
+
+// Lay tham so so nguyen tren URL, VD ?count=3
+int intParam(const crow::request& req, const char* key, int fallback) {
+    const char* v = req.url_params.get(key);
+    return v ? std::atoi(v) : fallback;
+}
+
 // Danh sach bat ky -> JSON array
 template <typename T>
 json toJsonList(const std::vector<T>& items) {
@@ -271,10 +308,47 @@ void WebServer::run(int port) {
     });
 
     // ---------------- Thong tin cong khai ----------------
-    // /api/movies?genre=Hoat%20hinh -> chi lay phim thuoc the loai do
+    // /api/movies?genre=Hoat%20hinh&mood=vui -> loc theo the loai va/hoac tam trang
     CROW_ROUTE(app, "/api/movies")([this](const crow::request& req) {
-        const char* genre = req.url_params.get("genre");
-        return ok(toJsonList(cinema.getMovies(genre ? genre : "")));
+        return guard([&] {
+            const char* genre = req.url_params.get("genre");
+            const char* mood = req.url_params.get("mood");
+            return ok(toJsonList(cinema.getMovies(genre ? genre : "", mood ? mood : "")));
+        });
+    });
+
+    // ---------------- Chuc nang sang tao ----------------
+    CROW_ROUTE(app, "/api/moods")([this] {
+        return ok(toJsonList(cinema.getMoods()));
+    });
+
+    CROW_ROUTE(app, "/api/strategies")([this] {
+        return ok(toJsonList(cinema.getSeatStrategies()));
+    });
+
+    // /api/showtimes/ST001/recommend?count=3&strategy=BEST
+    CROW_ROUTE(app, "/api/showtimes/<string>/recommend")
+    ([this](const crow::request& req, std::string id) {
+        return guard([&] {
+            const char* strategy = req.url_params.get("strategy");
+            auto seats = cinema.recommendSeats(id, intParam(req, "count", 2),
+                                               strategy ? strategy : "BEST");
+            return ok(toJsonList(seats));
+        });
+    });
+
+    // /api/marathon?movies=M001,M002&date=2026-11-30&people=2&maxGap=90
+    CROW_ROUTE(app, "/api/marathon")([this](const crow::request& req) {
+        return guard([&] {
+            const char* movies = req.url_params.get("movies");
+            const char* date = req.url_params.get("date");
+            std::vector<std::string> ids;
+            for (const auto& id : text::split(movies ? movies : "", ','))
+                if (!id.empty()) ids.push_back(id);
+            auto plans = cinema.planMarathon(ids, date ? date : "", intParam(req, "people", 1),
+                                             intParam(req, "maxGap", 90));
+            return ok(toJsonList(plans));
+        });
     });
 
     CROW_ROUTE(app, "/api/genres")([this] {

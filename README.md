@@ -38,7 +38,7 @@ File .txt trong data/   ← đọc khi khởi động, ghi lại sau mỗi thay 
 
 Muốn đổi giao diện (chẳng hạn sang console) thì chỉ cần thay `WebServer`. `CinemaSystem` và các lớp model giữ nguyên.
 
-## 3. Danh sách lớp (19 lớp, 3 lớp trừu tượng)
+## 3. Danh sách lớp (30 lớp, 5 lớp trừu tượng)
 
 | Lớp | File | Vai trò |
 |---|---|---|
@@ -56,20 +56,35 @@ Muốn đổi giao diện (chẳng hạn sang console) thì chỉ cần thay `We
 | Booking | Booking.h | Đơn đặt vé, **hợp thành** các Ticket, quá tải `+=` |
 | CinemaSystem | CinemaSystem.h | Quản lý toàn hệ thống, đọc/ghi file |
 | WebServer | WebServer.h | Giao diện web, **kết hợp** với CinemaSystem |
+| **SeatStrategy** *(trừu tượng)* | SeatStrategy.h | Chiến lược gợi ý ghế, hàm thuần ảo `scoreSeat()` |
+| BestViewStrategy, CheapestStrategy, NearExitStrategy | SeatStrategy.h | Chấm điểm ghế theo tiêu chí: xem đẹp, rẻ nhất, gần lối ra |
+| **PricingRule** *(trừu tượng)* | PricingRule.h | Luật giá, hàm thuần ảo `appliesTo()` và `apply()` |
+| MorningRule, WednesdayRule, WeekendRule, AlmostFullRule | PricingRule.h | Suất sáng -20%, Thứ Tư -15%, cuối tuần +10%, sắp hết ghế +15% |
+| MarathonPlanner | MarathonPlanner.h | Tìm lịch xem 2–3 phim liên tiếp (đệ quy, quay lui) |
+| MoodAdvisor | MoodAdvisor.h | Gợi ý phim theo tâm trạng |
 
 ## 4. Đối chiếu với yêu cầu OOP của đề
 
 | Yêu cầu | Thể hiện ở đâu |
 |---|---|
-| 1. ≥10 lớp, ≥2 lớp trừu tượng | 19 lớp. Lớp trừu tượng: `Seat`, `Person`, `Payment` |
+| 1. ≥10 lớp, ≥2 lớp trừu tượng | 30 lớp. Lớp trừu tượng: `Seat`, `Person`, `Payment`, `SeatStrategy`, `PricingRule` |
 | 2. Đóng gói | Thuộc tính `private`/`protected`. Setter có kiểm tra, ví dụ `Movie::setDuration()` chặn thời lượng ≤ 0 |
-| 3. Quá tải toán tử | `DateTime::operator+` (cộng phút), `operator<` (so sánh giờ), `operator<<` (in ra). `Booking::operator+=` (thêm vé). `Showtime::operator<` (sắp xếp). `Seat::operator==` |
+| 3. Quá tải toán tử | `DateTime::operator+` (cộng phút), `operator-` (số phút chênh lệch), `operator<` (so sánh giờ), `operator<<` (in ra). `Booking::operator+=` (thêm vé). `Showtime::operator<` (sắp xếp). `Seat::operator==` |
 | 4. Quan hệ giữa các lớp | **Kế thừa**: Seat→VipSeat…, Person→Customer/Admin, Payment→… **Hợp thành**: Room–Seat, Booking–Ticket. **Kết hợp**: Showtime–Movie/Room, WebServer–CinemaSystem |
 | 5. Đa hình, liên kết động | `seat->getPrice(base)` gọi đúng hàm của từng loại ghế. `payment->finalAmount()` gọi `adjustment()` của lớp con. `user->canManageSystem()` dùng để phân quyền. `kv.second->toLine()` khi ghi file người dùng |
 | 6. STL | `std::map` (phim, phòng, suất chiếu, đơn, phiên đăng nhập), `std::vector`, `std::set` (ghế đã bán), `std::unique_ptr`, `std::sort`, `std::optional` |
 | 7. Đọc/ghi file | `CinemaSystem::load*()` và `save*()`, cùng các hàm `toLine()`/`fromLine()` của từng lớp |
 
-## 5. Các quy tắc nghiệp vụ đã xử lý
+## 5. Chức năng sáng tạo
+
+| Chức năng | Cách hoạt động | Điểm OOP |
+|---|---|---|
+| ✨ **Chọn ghế giúp tôi** | Khách chọn số người và tiêu chí. Hệ thống trượt một "cửa sổ" dọc từng hàng để tìm cụm ghế liền nhau, còn trống, có điểm trung bình cao nhất. Hàng ghế đôi tự tính 1 ghế = 2 người | Lớp trừu tượng `SeatStrategy`. Thuật toán `recommend()` viết **một lần** ở lớp cha, còn `scoreSeat()` khác nhau ở mỗi lớp con (mẫu *Template Method*). Hàm ảo `Seat::getCapacity()` |
+| 🍿 **Cày phim liền mạch** | Chọn 2–3 phim và một ngày. Hệ thống thử mọi thứ tự xem (`std::next_permutation`), dùng đệ quy và quay lui để ghép các suất nối tiếp nhau, mỗi lần nghỉ 15 phút đến mức tối đa khách chọn. Sau đó đặt trọn gói, mỗi suất tự chọn ghế đẹp | Dùng lại `DateTime::operator+` và `operator-`. Lớp `MarathonPlanner` |
+| 💰 **Giá vé linh hoạt** | Mỗi suất chiếu đi qua lần lượt các luật giá. Giao diện gạch giá gốc và hiện tên luật đang áp dụng | `vector<unique_ptr<PricingRule>>`, gọi `rule->appliesTo()` và `rule->apply()` qua liên kết động. Thêm luật mới chỉ cần thêm một lớp con |
+| 😄 **Chọn phim theo tâm trạng** | Mỗi tâm trạng ứng với một nhóm từ khóa thể loại | Lớp `MoodAdvisor` |
+
+## 6. Các quy tắc nghiệp vụ đã xử lý
 
 - Không cho hai người đặt trùng một ghế. Có `std::mutex` để xử lý trường hợp nhiều người đặt cùng lúc.
 - Kiểm tra **tất cả** ghế trước khi đặt, để tránh trường hợp đặt được một nửa rồi mới báo lỗi.
@@ -80,7 +95,7 @@ Muốn đổi giao diện (chẳng hạn sang console) thì chỉ cần thay `We
 - Hủy vé thì trả ghế lại và trừ điểm tích lũy.
 - Dữ liệu nhập vào không được chứa ký tự `|`, vì ký tự này làm hỏng file dữ liệu.
 
-## 6. Định dạng file dữ liệu (`data/`)
+## 7. Định dạng file dữ liệu (`data/`)
 
 ```
 rooms.txt      R01|Phòng 1|8|10
@@ -92,7 +107,7 @@ bookings.txt   B0001|U002|ST001|2026-11-28 16:02|PAID|MOMO|152950|A1:Thuong:7000
 
 Danh sách ghế đã bán **không lưu riêng**. Khi khởi động, chương trình tính lại từ các đơn có trạng thái `PAID`, nhờ vậy không bị lệch dữ liệu.
 
-## 7. API
+## 8. API
 
 | Method | Đường dẫn | Chức năng |
 |---|---|---|
@@ -105,11 +120,14 @@ Danh sách ghế đã bán **không lưu riêng**. Khi khởi động, chương 
 | POST | /api/bookings | Đặt vé |
 | GET | /api/bookings/mine | Vé của tôi |
 | POST | /api/bookings/{id}/cancel | Hủy vé |
+| GET | /api/moods, /api/movies?mood= | Tâm trạng và lọc phim theo tâm trạng |
+| GET | /api/strategies, /api/showtimes/{id}/recommend?count=&strategy= | Gợi ý ghế |
+| GET | /api/marathon?movies=&date=&people=&maxGap= | Tìm lịch cày phim |
 | GET | /api/admin/stats, /api/admin/bookings, /api/admin/rooms | Quản trị |
 | POST/PUT/DELETE | /api/admin/movies[/{id}] | Thêm, sửa, xóa phim |
 | POST/DELETE | /api/admin/showtimes[/{id}] | Thêm, xóa suất chiếu |
 
-## 8. Câu hỏi vấn đáp thường gặp
+## 9. Câu hỏi vấn đáp thường gặp
 
 - **Vì sao Seat là lớp trừu tượng?** Vì không tồn tại "ghế chung chung". Mỗi ghế phải thuộc một loại cụ thể và tự biết cách tính giá.
 - **Bỏ `virtual` ở `getPrice` thì sao?** Hàm đang là thuần ảo (`= 0`), nên bỏ `virtual` sẽ gây lỗi biên dịch. Nếu đó là hàm thường thì `seat->getPrice()` luôn gọi phiên bản của lớp Seat, đa hình mất tác dụng.
@@ -118,8 +136,10 @@ Danh sách ghế đã bán **không lưu riêng**. Khi khởi động, chương 
 - **Hợp thành khác kết hợp thế nào?** Room *sở hữu* Seat: phòng bị xóa thì ghế mất theo. Showtime chỉ *tham chiếu* tới Movie: xóa suất chiếu thì phim vẫn còn.
 - **Vì sao `operator<<` là `friend`?** Vì vế trái của phép in là `std::ostream`, không phải đối tượng của lớp. Khai báo `friend` để hàm đọc được thuộc tính private.
 
-## 9. Bài tập tự luyện (giống yêu cầu sửa trực tiếp khi bảo vệ)
+## 10. Bài tập tự luyện (giống yêu cầu sửa trực tiếp khi bảo vệ)
 
 1. Thêm loại ghế `SweetboxSeat` (giá ×2.5). Sửa `Seat.h/.cpp`, `Seat::create()`, quy tắc trong `Room::buildSeats()`, và thêm màu trong `style.css`.
 2. Thêm phương thức thanh toán `ZaloPayPayment`. Sửa `Payment.h/.cpp` và `CinemaSystem::getPaymentMethods()`.
 3. Giảm giá cho khách hạng Vàng. Thêm hàm ảo `discountRate()` vào `Person`.
+4. Thêm luật giá `LateNightRule` (suất sau 22h giảm 10%). Chỉ cần thêm một lớp con của `PricingRule` và một dòng `push_back` trong constructor của `CinemaSystem`.
+5. Thêm tiêu chí chọn ghế `VipFirstStrategy` (ưu tiên ghế VIP). Thêm lớp con của `SeatStrategy` và sửa `SeatStrategy::create()`.

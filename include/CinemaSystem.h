@@ -5,6 +5,10 @@
 #include "Person.h"
 #include "Booking.h"
 #include "Payment.h"
+#include "PricingRule.h"
+#include "SeatStrategy.h"
+#include "MarathonPlanner.h"
+#include "MoodAdvisor.h"
 #include <map>
 #include <vector>
 #include <string>
@@ -23,8 +27,16 @@ struct SeatView {
 struct ShowtimeView {
     std::string id, movieId, movieTitle, roomId, roomName, start, end;
     double basePrice;
+    double finalPrice;                 // gia co ban sau khi ap cac luat gia
+    std::vector<std::string> rules;    // ten cac luat gia dang ap dung
     int available, total;
     bool upcoming;
+};
+
+struct MarathonPlanView {
+    std::vector<ShowtimeView> shows;
+    std::vector<int> gaps;
+    int totalGap;
 };
 
 struct BookingView {
@@ -42,9 +54,11 @@ struct RoomView {
     int rows, cols, seatCount;
 };
 
-struct PaymentView {
+// Lua chon chung: phuong thuc thanh toan, tieu chi chon ghe, tam trang...
+struct OptionView {
     std::string code, name, note;
 };
+using PaymentView = OptionView;
 
 struct Stats {
     double revenue = 0;
@@ -69,6 +83,8 @@ private:
     std::map<std::string, Showtime> showtimes;
     std::map<std::string, Booking> bookings;
     std::map<std::string, std::string> sessions;            // token -> userId
+    std::vector<std::unique_ptr<PricingRule>> pricingRules;   // da hinh: nhieu loai luat gia
+    MoodAdvisor moodAdvisor;
     mutable std::mutex mtx;   // khoa: web chay nhieu luong, tranh 2 nguoi dat cung 1 ghe
 
     // ---- Doc / ghi file ----
@@ -93,6 +109,7 @@ private:
     ShowtimeView makeView(const Showtime& st) const;
     BookingView makeView(const Booking& b) const;
     UserView makeView(const Person& p) const;
+    double finalPrice(const Showtime& st, std::vector<std::string>* applied = nullptr) const;
 
 public:
     explicit CinemaSystem(const std::string& dataDir);
@@ -106,13 +123,23 @@ public:
     std::optional<UserView> getUser(const std::string& token) const;
 
     // ---- Xem thong tin (khong can dang nhap) ----
-    std::vector<Movie> getMovies(const std::string& genre = "") const;   // genre rong = tat ca
+    std::vector<Movie> getMovies(const std::string& genre = "",
+                                 const std::string& mood = "") const;   // rong = tat ca
     std::vector<std::string> getGenres() const;                          // cac the loai, khong trung
     std::vector<RoomView> getRooms() const;
     std::vector<ShowtimeView> getShowtimes(const std::string& movieId, bool onlyUpcoming) const;
     ShowtimeView getShowtime(const std::string& showtimeId) const;
     std::vector<SeatView> getSeats(const std::string& showtimeId) const;
     std::vector<PaymentView> getPaymentMethods() const;
+
+    // ---- Chuc nang sang tao ----
+    std::vector<OptionView> getSeatStrategies() const;
+    std::vector<std::string> recommendSeats(const std::string& showtimeId, int people,
+                                            const std::string& strategyCode) const;
+    std::vector<OptionView> getMoods() const;
+    std::vector<MarathonPlanView> planMarathon(const std::vector<std::string>& movieIds,
+                                               const std::string& date, int people,
+                                               int maxGap = 90) const;
 
     // ---- Khach hang ----
     BookingView createBooking(const std::string& token, const std::string& showtimeId,

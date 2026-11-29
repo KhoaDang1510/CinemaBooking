@@ -47,9 +47,9 @@ void Customer::addPoints(int p) { if (p > 0) points += p; }
 void Customer::removePoints(int p) { points = std::max(0, points - p); }
 
 std::string Customer::getRank() const {
-    if (points >= 200) return "Vang";
-    if (points >= 50)  return "Bac";
-    return "Thanh vien";
+    if (points >= 200) return "Vàng";
+    if (points >= 50)  return "Bạc";
+    return "Thành viên";
 }
 
 std::string Customer::getRole() const { return "CUSTOMER"; }

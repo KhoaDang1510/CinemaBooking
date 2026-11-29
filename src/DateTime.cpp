@@ -14,6 +14,16 @@ static int daysInMonth(int m, int y) {
     return days[m - 1];
 }
 
+// So ngay tu 01/01/1970 (thuat toan "days from civil" cua Howard Hinnant)
+static long long daysFromCivil(int y, int m, int d) {
+    y -= m <= 2;
+    const long long era = (y >= 0 ? y : y - 399) / 400;
+    const long long yoe = y - era * 400;
+    const long long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const long long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
 DateTime::DateTime(int d, int m, int y, int h, int mi)
     : day(d), month(m), year(y), hour(h), minute(mi) {
     if (m < 1 || m > 12 || d < 1 || d > daysInMonth(m, y) ||
@@ -53,6 +63,23 @@ int DateTime::getMonth() const { return month; }
 int DateTime::getYear() const { return year; }
 int DateTime::getHour() const { return hour; }
 int DateTime::getMinute() const { return minute; }
+
+long long DateTime::toMinutes() const {
+    return daysFromCivil(year, month, day) * 24 * 60 + hour * 60 + minute;
+}
+
+int DateTime::getWeekday() const {
+    long long days = daysFromCivil(year, month, day);   // 01/01/1970 la Thu 5
+    return static_cast<int>(((days % 7) + 7 + 4) % 7);
+}
+
+std::string DateTime::dateString() const {
+    return toString().substr(0, 10);
+}
+
+int DateTime::operator-(const DateTime& other) const {
+    return static_cast<int>(toMinutes() - other.toMinutes());
+}
 
 // Cong them so phut (minutes >= 0), tu dong sang ngay/thang/nam moi
 DateTime DateTime::operator+(int minutes) const {

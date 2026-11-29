@@ -22,6 +22,8 @@ public:
     // Ham thuan ao -> lop con BAT BUOC ghi de (da hinh)
     virtual double getPrice(double basePrice) const = 0;
     virtual std::string getType() const = 0;
+    // So nguoi ngoi duoc (ham ao co san cai dat mac dinh = 1, ghe doi ghi de = 2)
+    virtual int getCapacity() const;
 
     // Tao ghe theo ten loai (dung khi dung phong chieu)
     static std::unique_ptr<Seat> create(const std::string& type,
@@ -51,4 +53,5 @@ public:
     using Seat::Seat;
     double getPrice(double basePrice) const override;
     std::string getType() const override;
+    int getCapacity() const override;
 };

@@ -11,6 +11,7 @@
     <div class="brand" data-nav="movies">🎬 <span>CineBook</span></div>
     <nav class="nav">
       <button data-nav="movies">Phim đang chiếu</button>
+      <button data-nav="marathon">Cày phim liền mạch</button>
       <button data-nav="mybookings">Vé của tôi</button>
       <button data-nav="admin" id="nav-admin" class="hidden">Quản trị</button>
     </nav>
@@ -23,6 +24,10 @@
       <div class="hero">
         <h1>Đặt vé xem phim nhanh chóng</h1>
         <p>Chọn phim, chọn suất, chọn ghế và thanh toán chỉ trong vài bước.</p>
+      </div>
+      <div class="mood-box">
+        <h3>Hôm nay bạn thấy thế nào?</h3>
+        <div id="mood-chips" class="genre-chips"></div>
       </div>
       <div class="filters">
         <input id="movie-search" type="search" placeholder="🔍 Tìm tên phim (gõ không dấu cũng được)...">
@@ -47,6 +52,7 @@
         <div class="seat-area">
           <div class="screen">MÀN HÌNH</div>
           <div id="seat-map" class="seat-map"></div>
+          <div class="exits"><span>🚪 Lối ra</span><span>🚪 Lối ra</span></div>
           <div class="legend">
             <span><i class="seat-demo Thuong"></i>Thường</span>
             <span><i class="seat-demo VIP"></i>VIP</span>
@@ -56,6 +62,15 @@
           </div>
         </div>
         <aside class="summary">
+          <div class="assistant">
+            <h4>✨ Chọn ghế giúp tôi</h4>
+            <div class="assistant-row">
+              <label>Số người<select id="rec-count"></select></label>
+              <label>Tiêu chí<select id="rec-strategy"></select></label>
+            </div>
+            <div id="rec-note" class="muted small"></div>
+            <button id="btn-recommend" class="secondary block">Gợi ý ghế</button>
+          </div>
           <h3>Thông tin đặt vé</h3>
           <div id="summary-seats" class="muted">Chưa chọn ghế</div>
           <div class="summary-row"><span>Tạm tính</span><b id="summary-subtotal">0 đ</b></div>
@@ -65,6 +80,33 @@
           <p class="muted small">Tổng tiền cuối cùng do hệ thống tính theo phương thức thanh toán.</p>
         </aside>
       </div>
+    </section>
+
+    <!-- Cay phim lien mach -->
+    <section id="view-marathon" class="view hidden">
+      <div class="hero">
+        <h1>🍿 Cày phim liền mạch</h1>
+        <p>Chọn 2–3 phim muốn xem trong cùng một ngày. Hệ thống tìm các suất nối tiếp nhau,
+           tự chọn ghế đẹp và đặt tất cả trong một lần.</p>
+      </div>
+      <div class="panel">
+        <form id="form-marathon">
+          <div class="form-grid">
+            <label>Ngày xem<select name="date" id="mar-date" required></select></label>
+            <label>Số người<select name="people" id="mar-people"></select></label>
+            <label>Nghỉ giữa 2 phim tối đa<select name="maxGap">
+              <option value="30">30 phút</option>
+              <option value="60">60 phút</option>
+              <option value="90" selected>90 phút</option>
+              <option value="120">2 tiếng</option>
+            </select></label>
+          </div>
+          <p class="muted small">Chọn 2–3 phim:</p>
+          <div id="mar-movies" class="check-list"></div>
+          <button class="primary" type="submit">Tìm lịch xem</button>
+        </form>
+      </div>
+      <div id="mar-results"></div>
     </section>
 
     <!-- Ve cua toi -->

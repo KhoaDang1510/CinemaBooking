@@ -66,7 +66,25 @@ std::string toLower(std::string s) {
 // ============================================================
 // Khoi tao & doc/ghi file
 // ============================================================
-CinemaSystem::CinemaSystem(const std::string& dataDir) : dataDir(dataDir) {}
+CinemaSystem::CinemaSystem(const std::string& dataDir) : dataDir(dataDir) {
+    // Cac luat gia duoc ap theo thu tu nay
+    pricingRules.push_back(std::make_unique<MorningRule>());
+    pricingRules.push_back(std::make_unique<WednesdayRule>());
+    pricingRules.push_back(std::make_unique<WeekendRule>());
+    pricingRules.push_back(std::make_unique<AlmostFullRule>());
+}
+
+// Gia co ban sau khi ap tat ca luat phu hop (lam tron den 1.000d)
+double CinemaSystem::finalPrice(const Showtime& st, std::vector<std::string>* applied) const {
+    double price = st.getBasePrice();
+    for (const auto& rule : pricingRules) {
+        if (rule->appliesTo(st)) {            // lien ket dong
+            price = rule->apply(price);
+            if (applied) applied->push_back(rule->getName());
+        }
+    }
+    return std::round(price / 1000) * 1000;
+}
 
 std::string CinemaSystem::path(const std::string& file) const {
     return dataDir + "/" + file;
@@ -245,11 +263,14 @@ Person* CinemaSystem::findUserByName(const std::string& username) const {
 }
 
 ShowtimeView CinemaSystem::makeView(const Showtime& st) const {
+    std::vector<std::string> rules;
+    double price = finalPrice(st, &rules);
     return ShowtimeView{
         st.getId(), st.getMovie()->getId(), st.getMovie()->getTitle(),
         st.getRoom()->getId(), st.getRoom()->getName(),
         st.getStart().toString(), st.getEnd().toString(),
-        st.getBasePrice(), st.getAvailableCount(), st.getRoom()->getSeatCount(),
+        st.getBasePrice(), price, rules,
+        st.getAvailableCount(), st.getRoom()->getSeatCount(),
         DateTime::now() < st.getStart()
     };
 }
@@ -327,11 +348,15 @@ std::optional<UserView> CinemaSystem::getUser(const std::string& token) const {
 // ============================================================
 // Xem thong tin
 // ============================================================
-std::vector<Movie> CinemaSystem::getMovies(const std::string& genre) const {
+std::vector<Movie> CinemaSystem::getMovies(const std::string& genre,
+                                           const std::string& mood) const {
     std::lock_guard<std::mutex> lock(mtx);
     std::vector<Movie> list;
-    for (const auto& kv : movies)
-        if (genre.empty() || kv.second.hasGenre(genre)) list.push_back(kv.second);
+    for (const auto& kv : movies) {
+        if (!genre.empty() && !kv.second.hasGenre(genre)) continue;
+        if (!mood.empty() && !moodAdvisor.suits(mood, kv.second)) continue;
+        list.push_back(kv.second);
+    }
     return list;
 }
 
@@ -384,11 +409,12 @@ std::vector<SeatView> CinemaSystem::getSeats(const std::string& showtimeId) cons
     auto it = showtimes.find(showtimeId);
     if (it == showtimes.end()) throw std::runtime_error("Khong tim thay suat chieu");
     const Showtime& st = it->second;
+    double base = finalPrice(st);   // gia sau khi ap luat gia
     std::vector<SeatView> result;
     for (const auto& seat : st.getRoom()->getSeats()) {
         // seat la unique_ptr<Seat>: getType()/getPrice() goi dung lop con (da hinh)
         result.push_back({seat->getCode(), seat->getType(), seat->getRow(), seat->getCol(),
-                          seat->getPrice(st.getBasePrice()), st.isBooked(seat->getCode())});
+                          seat->getPrice(base), st.isBooked(seat->getCode())});
     }
     return result;
 }
@@ -436,9 +462,10 @@ BookingView CinemaSystem::createBooking(const std::string& token, const std::str
 
     Booking b(nextId("B", bookings, 4), customer->getId(), st.getId(),
               DateTime::now(), payment->getCode());
+    double base = finalPrice(st);   // tinh gia TRUOC khi danh dau ghe (luat "sap het ghe")
     for (const auto& code : seatCodes) {
         const Seat* seat = st.getRoom()->findSeat(code);
-        b += Ticket(code, seat->getType(), seat->getPrice(st.getBasePrice()));   // operator+=
+        b += Ticket(code, seat->getType(), seat->getPrice(base));   // operator+=
     }
     b.setTotal(std::round(payment->finalAmount(b.getSubtotal())));
 
@@ -608,4 +635,56 @@ Stats CinemaSystem::getStats(const std::string& token) const {
     std::sort(s.revenueByMovie.begin(), s.revenueByMovie.end(),
               [](const auto& a, const auto& b) { return a.second > b.second; });
     return s;
+}
+
+// ============================================================
+// Chuc nang sang tao
+// ============================================================
+std::vector<OptionView> CinemaSystem::getSeatStrategies() const {
+    std::vector<OptionView> result;
+    for (const std::string code : {"BEST", "CHEAPEST", "EXIT"}) {
+        auto s = SeatStrategy::create(code);
+        result.push_back({s->getCode(), s->getName(), s->getNote()});
+    }
+    return result;
+}
+
+std::vector<std::string> CinemaSystem::recommendSeats(const std::string& showtimeId, int people,
+                                                      const std::string& strategyCode) const {
+    std::lock_guard<std::mutex> lock(mtx);
+    auto it = showtimes.find(showtimeId);
+    if (it == showtimes.end()) throw std::runtime_error("Khong tim thay suat chieu");
+    auto strategy = SeatStrategy::create(strategyCode);   // BestView / Cheapest / NearExit
+    return strategy->recommend(it->second, finalPrice(it->second), people);
+}
+
+std::vector<OptionView> CinemaSystem::getMoods() const {
+    std::vector<OptionView> result;
+    for (const auto& m : moodAdvisor.getMoods()) result.push_back({m.code, m.name, m.icon});
+    return result;
+}
+
+std::vector<MarathonPlanView> CinemaSystem::planMarathon(const std::vector<std::string>& movieIds,
+                                                         const std::string& date,
+                                                         int people, int maxGap) const {
+    std::lock_guard<std::mutex> lock(mtx);
+    if (people < 1 || people > 8) throw std::invalid_argument("So nguoi phai tu 1 den 8");
+    if (maxGap < 15 || maxGap > 240) throw std::invalid_argument("Thoi gian nghi toi da khong hop le");
+    DateTime now = DateTime::now();
+    std::vector<const Showtime*> candidates;
+    for (const auto& kv : showtimes) {
+        const Showtime& st = kv.second;
+        if (st.getStart().dateString() != date) continue;
+        if (!(now < st.getStart())) continue;
+        if (st.getAvailableCount() < people) continue;
+        candidates.push_back(&st);
+    }
+    MarathonPlanner planner(15, maxGap);
+    std::vector<MarathonPlanView> result;
+    for (const auto& p : planner.plan(candidates, movieIds)) {
+        MarathonPlanView v{{}, p.gaps, p.totalGap};
+        for (const Showtime* st : p.shows) v.shows.push_back(makeView(*st));
+        result.push_back(v);
+    }
+    return result;
 }

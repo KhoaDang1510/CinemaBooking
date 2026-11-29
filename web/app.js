@@ -16,6 +16,11 @@ const state = {
   editingMovieId: null,
   genre: '',       // the loai dang loc (rong = tat ca)
   shows: [],
+  mood: '',        // tam trang dang chon
+  moods: [],
+  strategies: [],
+  suggested: [],   // ghe vua duoc goi y (de lam hieu ung)
+  marathon: null,  // ket qua tim lich cay phim
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -62,6 +67,15 @@ function posterHtml(m, cls = 'poster') {
       <span>${esc(m.title)}</span>
       ${url ? `<img src="${esc(url)}" alt="${esc(m.title)}" onerror="this.remove()">` : ''}
     </div>`;
+}
+
+// Hien gia sau khi ap luat (gach gia goc neu co thay doi) + ten cac luat
+function priceHtml(s) {
+  const changed = s.finalPrice !== s.basePrice;
+  return `${changed ? `<s class="muted">${money(s.basePrice)}</s> ` : ''}<b>${money(s.finalPrice)}</b>`;
+}
+function rulesHtml(rules) {
+  return (rules || []).map((r) => `<span class="rule-tag ${r.includes('+') ? 'up' : 'down'}">${esc(r)}</span>`).join('');
 }
 
 function toast(msg, isError = false) {
@@ -111,6 +125,7 @@ async function go(name) {
   try {
     if (name === 'movies') return await loadMovies();
     if (name === 'mybookings') return await loadMyBookings();
+    if (name === 'marathon') return await loadMarathon();
     if (name === 'admin') return await loadAdmin('stats');
     if (name === 'login') return show('login');
   } catch (e) { toast(e.message, true); }
@@ -175,9 +190,15 @@ function normalize(s) {
 async function loadMovies() {
   show('movies');
   $('#movie-grid').innerHTML = '<p class="muted">Đang tải...</p>';
-  const q = state.genre ? '?genre=' + encodeURIComponent(state.genre) : '';
+  const params = new URLSearchParams();
+  if (state.genre) params.set('genre', state.genre);
+  if (state.mood) params.set('mood', state.mood);
+  if (!state.moods.length) state.moods = await api('/api/moods');
   const [movies, shows, genres] = await Promise.all([
-    api('/api/movies' + q), api('/api/showtimes'), api('/api/genres')]);
+    api('/api/movies?' + params), api('/api/showtimes'), api('/api/genres')]);
+  $('#mood-chips').innerHTML = state.moods.map((m) => `
+    <button class="genre-chip mood ${m.code === state.mood ? 'active' : ''}" data-mood="${esc(m.code)}">
+      ${m.note} ${esc(m.name)}</button>`).join('');
   state.movies = movies;
   state.shows = shows;
   $('#genre-chips').innerHTML = ['', ...genres].map((g) => `
@@ -241,7 +262,8 @@ async function loadShowtimes(movieId) {
           <button class="time-btn" data-showtime="${esc(s.id)}" ${s.available ? '' : 'disabled'}>
             <b>${fmtTime(s.start)}</b>
             <span>${esc(s.roomName)} · còn ${s.available}/${s.total} ghế</span><br>
-            <span>Từ ${money(s.basePrice)}</span>
+            <span>Từ ${priceHtml(s)}</span>
+            <div>${rulesHtml(s.rules)}</div>
           </button>`).join('')}
       </div>
     </div>`).join('');
@@ -254,13 +276,22 @@ async function loadSeats(showtimeId) {
   state.showtime = data.showtime;
   state.seats = data.seats;
   state.selected = new Set();
+  state.suggested = [];
   show('seats');
 
   const s = state.showtime;
   $('#seat-header').innerHTML = `
     <h1>${esc(s.movieTitle)}</h1>
     <p class="muted">${esc(s.roomName)} · ${fmtDay(s.start)} · ${fmtTime(s.start)} - ${fmtTime(s.end)}
-      · Giá cơ bản ${money(s.basePrice)}</p>`;
+      · Giá vé thường ${priceHtml(s)}</p>
+    <div>${rulesHtml(s.rules)}</div>`;
+
+  if (!state.strategies.length) state.strategies = await api('/api/strategies');
+  $('#rec-strategy').innerHTML = state.strategies.map((x) =>
+    `<option value="${esc(x.code)}" data-note="${esc(x.note)}">${esc(x.name)}</option>`).join('');
+  $('#rec-count').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+    `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} người</option>`).join('');
+  $('#rec-note').textContent = state.strategies[0]?.note || '';
 
   $('#payment-list').innerHTML = state.payments.map((p, i) => `
     <label class="pay-option">
@@ -280,7 +311,8 @@ function renderSeatMap() {
     const seats = rows[r].sort((a, b) => a.col - b.col);
     const label = seats[0].code.replace(/\d+/g, '');
     const buttons = seats.map((s) => {
-      const cls = ['seat', s.type, s.booked ? 'booked' : '', state.selected.has(s.code) ? 'selected' : ''].join(' ');
+      const cls = ['seat', s.type, s.booked ? 'booked' : '', state.selected.has(s.code) ? 'selected' : '',
+        state.suggested.includes(s.code) ? 'suggested' : ''].join(' ');
       return `<button class="${cls}" data-seat="${esc(s.code)}" ${s.booked ? 'disabled' : ''}
                 title="${esc(s.code)} · ${SEAT_NAMES[s.type] || s.type} · ${money(s.price)}">${esc(s.code)}</button>`;
     }).join('');
@@ -297,7 +329,21 @@ function renderSummary() {
   $('#btn-book').disabled = chosen.length === 0;
 }
 
+// Goi C++ tim cum ghe lien nhau tot nhat theo tieu chi da chon
+async function recommendSeats() {
+  const count = $('#rec-count').value;
+  const strategy = $('#rec-strategy').value;
+  const codes = await api(`/api/showtimes/${encodeURIComponent(state.showtime.id)}/recommend?count=${count}&strategy=${strategy}`);
+  if (!codes.length) return toast('Không còn cụm ghế liền nhau phù hợp, bạn thử giảm số người nhé', true);
+  state.selected = new Set(codes);
+  state.suggested = codes;
+  renderSeatMap();
+  renderSummary();
+  toast('Đã chọn giúp bạn: ' + codes.join(', '));
+}
+
 function toggleSeat(code) {
+  state.suggested = [];
   if (state.selected.has(code)) state.selected.delete(code);
   else if (state.selected.size >= MAX_SEATS) return toast(`Mỗi lần chỉ được chọn tối đa ${MAX_SEATS} ghế`, true);
   else state.selected.add(code);
@@ -333,6 +379,91 @@ async function book() {
     toast(e.message, true);
     if (e.status !== 401) await loadSeats(showtimeId);   // tai lai so do ghe moi nhat
   }
+}
+
+// ---------------- Cay phim lien mach ----------------
+async function loadMarathon() {
+  show('marathon');
+  const [movies, shows] = await Promise.all([api('/api/movies'), api('/api/showtimes')]);
+  if (!state.payments.length) state.payments = await api('/api/payments');
+  const dates = [...new Set(shows.map((s) => s.start.split(' ')[0]))].sort();
+  $('#mar-date').innerHTML = dates.map((d) => `<option value="${d}">${fmtDay(d + ' 00:00')}</option>`).join('');
+  $('#mar-people').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+    `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} người</option>`).join('');
+  const withShows = movies.filter((m) => shows.some((s) => s.movieId === m.id));
+  $('#mar-movies').innerHTML = withShows.map((m) => `
+    <label class="check-item"><input type="checkbox" name="movies" value="${esc(m.id)}">
+      <span>${esc(m.title)} <small class="muted">${m.duration} phút</small></span></label>`).join('');
+  $('#mar-results').innerHTML = '';
+}
+
+async function searchMarathon(form) {
+  const fd = new FormData(form);
+  const movies = fd.getAll('movies');
+  if (movies.length < 2 || movies.length > 3) return toast('Hãy chọn 2 hoặc 3 phim', true);
+  const params = new URLSearchParams({
+    movies: movies.join(','), date: fd.get('date'), people: fd.get('people'), maxGap: fd.get('maxGap'),
+  });
+  const plans = await api('/api/marathon?' + params);
+  state.marathon = { plans, people: Number(fd.get('people')) };
+  const box = $('#mar-results');
+  if (!plans.length) {
+    box.innerHTML = '<div class="empty">Không tìm được lịch phù hợp. Thử tăng thời gian nghỉ tối đa, đổi ngày hoặc bớt một phim.</div>';
+    return;
+  }
+  box.innerHTML = `
+    <div class="panel">
+      <label>Phương thức thanh toán cho cả gói<select id="mar-payment">
+        ${state.payments.map((p) => `<option value="${esc(p.code)}">${esc(p.name)} – ${esc(p.note)}</option>`).join('')}
+      </select></label>
+    </div>
+    ${plans.map((p, i) => `
+      <div class="plan-card">
+        <div class="plan-head">
+          <h3>Lịch ${i + 1}</h3>
+          <span class="muted">${fmtTime(p.shows[0].start)} – ${fmtTime(p.shows[p.shows.length - 1].end)}
+            · tổng thời gian chờ ${p.totalGap} phút</span>
+        </div>
+        <div class="timeline">
+          ${p.shows.map((s, k) => `
+            <div class="tl-item">
+              <b>${fmtTime(s.start)} – ${fmtTime(s.end)}</b>
+              <div>${esc(s.movieTitle)}</div>
+              <div class="muted small">${esc(s.roomName)} · ${priceHtml(s)} · còn ${s.available} ghế</div>
+            </div>
+            ${k < p.gaps.length ? `<div class="gap-chip">☕ nghỉ ${p.gaps[k]} phút</div>` : ''}`).join('')}
+        </div>
+        <button class="primary" data-book-plan="${i}">Đặt trọn gói cho ${state.marathon.people} người</button>
+      </div>`).join('')}`;
+}
+
+// Dat ve cho tung suat trong lich: moi suat tu goi y ghe dep nhat roi dat
+async function bookPlan(index) {
+  if (!requireLogin(loadMarathon)) return;
+  if (state.user.role === 'ADMIN') return toast('Tài khoản quản trị không thể đặt vé', true);
+  const plan = state.marathon.plans[index];
+  const people = state.marathon.people;
+  const payment = $('#mar-payment').value;
+  const done = [];
+  try {
+    for (const s of plan.shows) {
+      const seats = await api(`/api/showtimes/${encodeURIComponent(s.id)}/recommend?count=${people}&strategy=BEST`);
+      if (!seats.length) throw new Error(`Suất ${fmtTime(s.start)} (${s.movieTitle}) không còn ghế liền nhau cho ${people} người`);
+      done.push(await api('/api/bookings', { method: 'POST', body: { showtimeId: s.id, seats, payment } }));
+    }
+  } catch (e) {
+    toast(e.message, true);
+  }
+  if (!done.length) return;
+  refreshUser();
+  const total = done.reduce((sum, b) => sum + b.total, 0);
+  openModal(`
+    <h2>${done.length === plan.shows.length ? '🎉 Đặt trọn gói thành công!' : '⚠️ Mới đặt được một phần'}</h2>
+    ${done.map((b) => `<p><b>${fmtTime(b.start)} · ${esc(b.movieTitle)}</b><br>
+      <span class="muted">${esc(b.roomName)} · ghế ${b.tickets.map((t) => esc(t.seat)).join(', ')}</span></p>`).join('')}
+    <div class="summary-row"><span>Tổng thanh toán</span><b>${money(total)}</b></div>
+    <button class="primary block" data-nav="mybookings">Xem vé của tôi</button><p></p>
+    <button class="secondary block" data-close>Đóng</button>`);
 }
 
 // ---------------- Ve cua toi ----------------
@@ -454,6 +585,16 @@ async function renderAdminMovies(box) {
     </table>`;
 }
 
+// Danh sach gio dang 24h: 08:00, 08:15, ... 23:45
+function timeOptions() {
+  let html = '';
+  for (let m = 8 * 60; m <= 23 * 60 + 45; m += 15) {
+    const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    html += `<option value="${t}">${t}</option>`;
+  }
+  return html;
+}
+
 async function renderAdminShowtimes(box) {
   const [movies, rooms, shows] = await Promise.all([
     api('/api/movies'), api('/api/admin/rooms'), api('/api/showtimes?all=1')]);
@@ -468,7 +609,8 @@ async function renderAdminShowtimes(box) {
           <label>Phòng<select name="roomId" required>
             ${rooms.map((r) => `<option value="${esc(r.id)}">${esc(r.name)} (${r.seatCount} ghế)</option>`).join('')}
           </select></label>
-          <label>Giờ chiếu<input name="start" type="datetime-local" required></label>
+          <label>Ngày chiếu<input name="date" type="date" required></label>
+          <label>Giờ chiếu (24h)<select name="time" required>${timeOptions()}</select></label>
           <label>Giá cơ bản (đ)<input name="price" type="number" min="1000" step="1000" value="75000" required></label>
         </div>
         <button class="primary" type="submit">Thêm suất chiếu</button>
@@ -513,6 +655,9 @@ document.addEventListener('click', async (e) => {
   try {
     if (d.nav) { e.preventDefault(); return go(d.nav); }
     if ('genre' in d) { state.genre = d.genre; return loadMovies(); }
+    if (d.mood) { state.mood = state.mood === d.mood ? '' : d.mood; return loadMovies(); }   // bam lan 2 de bo chon
+    if (t.id === 'btn-recommend') return recommendSeats();
+    if (d.bookPlan) return bookPlan(Number(d.bookPlan));
     if ('close' in d) return closeModal();
     if (t.id === 'btn-logout') return logout();
     if (d.movie) return loadShowtimes(d.movie);
@@ -551,6 +696,11 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'movie-search') renderMovieGrid();
 });
 
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'rec-strategy')
+    $('#rec-note').textContent = e.target.selectedOptions[0]?.dataset.note || '';
+});
+
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target;
@@ -564,6 +714,8 @@ document.addEventListener('submit', async (e) => {
     } else if (form.id === 'form-register') {
       await onLoggedIn(await api('/api/register', { method: 'POST', body: data }));
       form.reset();
+    } else if (form.id === 'form-marathon') {
+      await searchMarathon(form);
     } else if (form.id === 'form-movie') {
       const body = { ...data, duration: Number(data.duration) };
       if (state.editingMovieId) {
@@ -576,7 +728,7 @@ document.addEventListener('submit', async (e) => {
       state.editingMovieId = null;
       await loadAdmin('movies');
     } else if (form.id === 'form-showtime') {
-      await api('/api/admin/showtimes', { method: 'POST', body: { ...data, price: Number(data.price) } });
+      await api('/api/admin/showtimes', { method: 'POST', body: { ...data, start: data.date + ' ' + data.time, price: Number(data.price) } });
       toast('Đã thêm suất chiếu');
       await loadAdmin('showtimes');
     }

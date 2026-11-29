@@ -21,9 +21,13 @@ public:
     int getYear() const;
     int getHour() const;
     int getMinute() const;
+    int getWeekday() const;            // 0 = Chu nhat, 1 = Thu 2, ..., 6 = Thu 7
+    long long toMinutes() const;       // so phut tinh tu 01/01/1970
+    std::string dateString() const;    // "2026-11-30"
 
     // Qua tai toan tu
     DateTime operator+(int minutes) const;          // cong them so phut
+    int operator-(const DateTime& other) const;     // so phut chenh lech giua 2 moc
     bool operator<(const DateTime& other) const;    // so sanh truoc/sau
     bool operator==(const DateTime& other) const;
     friend std::ostream& operator<<(std::ostream& os, const DateTime& dt);

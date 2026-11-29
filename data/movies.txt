@@ -1,5 +1,12 @@
 M001|Dune: Part Two|Khoa học viễn tưởng|166|Paul Atreides cùng người Fremen chống lại đế chế trên hành tinh sa mạc Arrakis.|Dune2.jpg
 M002|Inside Out 2|Hoạt hình|96|Những cảm xúc mới xuất hiện khi Riley bước vào tuổi dậy thì.|insideout2.jpg
 M003|Lật Mặt 7: Một Điều Ước|Gia đình|138|Câu chuyện cảm động về người mẹ già và những người con.|latmat7.jpg
-M004|Godzilla x Kong: The New Empire|Hành động|115|Hai quái vật huyền thoại hợp sức trước mối đe dọa mới.|godzilla.jpg
+M004|Godzilla x Kong: The New Empire|Khoa học viễn tưởng|115|Hai quái vật huyền thoại hợp sức trước mối đe dọa mới.|godzilla.jpg
 M005|The Shining (1980)|Kinh dị |146||Theshinning(1980).jpg
+M006|Talk to Me (2023)|Kinh dị|112|Một nhóm bạn trẻ phát hiện ra cách triệu hồi linh hồn thông qua một bàn tay ướp xác bí ẩn. Trò chơi cảm giác mạnh nhanh chóng biến thành thảm họa khi một người phá vỡ quy tắc thời gian.|Talktome(2023).jpg
+M007|The Conjuring (2013)|Kinh dị|112|Dựa trên hồ sơ có thật của hai vợ chồng nhà ngoại cảm Ed và Lorraine Warren khi họ đến giúp một gia đình bị thế lực tà ác quấy phá tại trang trại hẻo lánh ở Rhode Island.|Theconjuring.jpg
+M008|Nhà Bà Nữ (2023)|Gia đình|102|Xoay quanh gia đình ba thế hệ sống chung dưới một mái nhà của bà Ngọc Nữ – chủ quán bánh canh cua nổi tiếng, khắc họa những xung đột giữa sự áp đặt của cha mẹ và khát khao tự do của con cái.|NhaBaNu(2023).jpg
+M009|How to Make Millions Before Grandma Dies (2024)|Gia đình|127|M – một chàng trai trẻ thất nghiệp – quyết định về chăm sóc người bà ngoại đang mắc bệnh ung thư giai đoạn cuối với mục đích ban đầu là lấy lòng để được thừa kế căn nhà. Tuy nhiên, qua những ngày tháng sống chậm lại cùng bà, anh dần nhận ra giá trị thực sự của tình thân và sự hy sinh thầm lặng của người lớn tuổi.|GiaTaiCuaNgoai.jpg
+M010|Top Gun: Maverick (2022)|Hành động|130|Sau hơn 30 năm phục vụ trong Hải quân, đại tá Pete "Maverick" Mitchell trở lại trường đào tạo phi công ưu tú để huấn luyện một nhóm phi công trẻ cho nhiệm vụ không kích sinh tử.|TopGunMaverick.jpg
+M011|Mission: Impossible – Dead Reckoning Part One (2023)|Hành động|163|Đặc vụ Ethan Hunt cùng đội IMF phải chạy đua với thời gian để truy tìm hai nửa của một chiếc chìa khóa bí ẩn có khả năng kiểm soát "Thực Thể" – một trí tuệ nhân tạo nguy hiểm đe dọa toàn cầu.|mission-impossible.jpg
+M012|Conan: Ngôi Sao 5 Cánh 1 Triệu Đô (2024)|Hoạt hình|110|Siêu trộm Kaito Kid gửi thư báo trước về việc đánh cắp thanh kiếm Nhật cổ tại Hakodate, kéo theo cuộc đối đầu kịch tính giữa Conan, Heiji Hattori và những bí mật lịch sử ẩn giấu bên trong thanh kiếm.|Conanmovie27.jpg
