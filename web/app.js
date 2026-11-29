@@ -14,6 +14,8 @@ const state = {
   payments: [],
   afterLogin: null,
   editingMovieId: null,
+  genre: '',       // the loai dang loc (rong = tat ca)
+  shows: [],
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -165,21 +167,43 @@ async function logout() {
 }
 
 // ---------------- Danh sach phim ----------------
+// Bo dau tieng Viet de tim kiem: "Lật Mặt" -> "lat mat"
+function normalize(s) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}
+
 async function loadMovies() {
   show('movies');
-  const grid = $('#movie-grid');
-  grid.innerHTML = '<p class="muted">Đang tải...</p>';
-  const [movies, shows] = await Promise.all([api('/api/movies'), api('/api/showtimes')]);
+  $('#movie-grid').innerHTML = '<p class="muted">Đang tải...</p>';
+  const q = state.genre ? '?genre=' + encodeURIComponent(state.genre) : '';
+  const [movies, shows, genres] = await Promise.all([
+    api('/api/movies' + q), api('/api/showtimes'), api('/api/genres')]);
   state.movies = movies;
-  if (!movies.length) { grid.innerHTML = '<div class="empty">Chưa có phim nào</div>'; return; }
+  state.shows = shows;
+  $('#genre-chips').innerHTML = ['', ...genres].map((g) => `
+    <button class="genre-chip ${g === state.genre ? 'active' : ''}" data-genre="${esc(g)}">
+      ${g ? esc(g) : 'Tất cả'}</button>`).join('');
+  renderMovieGrid();
+}
+
+function renderMovieGrid() {
+  const grid = $('#movie-grid');
+  const kw = normalize($('#movie-search').value.trim());
+  const movies = state.movies.filter((m) => !kw || normalize(m.title).includes(kw));
+  if (!movies.length) {
+    grid.innerHTML = '<div class="empty">Không có phim phù hợp</div>';
+    return;
+  }
   grid.innerHTML = movies.map((m) => {
-    const count = shows.filter((s) => s.movieId === m.id).length;
+    const count = state.shows.filter((s) => s.movieId === m.id).length;
     return `
       <div class="movie-card">
         ${posterHtml(m)}
         <div class="movie-body">
           <h3>${esc(m.title)}</h3>
-          <div class="muted small">${esc(m.genre)} · ${m.duration} phút</div>
+          <div class="card-genres">${m.genre.split(',').map((g) => g.trim()).filter(Boolean)
+            .map((g) => `<span class="genre-tag" data-genre="${esc(g)}">${esc(g)}</span>`).join('')}</div>
+          <div class="muted small">${m.duration} phút</div>
           <div class="small">${count ? count + ' suất sắp chiếu' : 'Chưa có suất chiếu'}</div>
           <button class="primary" data-movie="${esc(m.id)}" ${count ? '' : 'disabled'}>Đặt vé</button>
         </div>
@@ -407,7 +431,7 @@ async function renderAdminMovies(box) {
       <form id="form-movie">
         <div class="form-grid">
           <label>Tên phim<input name="title" required value="${esc(editing?.title)}"></label>
-          <label>Thể loại<input name="genre" required value="${esc(editing?.genre)}"></label>
+          <label>Thể loại (nhiều thể loại cách nhau dấu phẩy)<input name="genre" placeholder="Hành động, Phiêu lưu" required value="${esc(editing?.genre)}"></label>
           <label>Thời lượng (phút)<input name="duration" type="number" min="1" max="600" required value="${editing?.duration ?? ''}"></label>
         </div>
         <label>Poster (tên file trong web/posters, VD: dune.jpg — hoặc link ảnh https://...)
@@ -482,12 +506,13 @@ async function renderAdminBookings(box) {
 
 // ---------------- Su kien ----------------
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('button, a, [data-nav]');
+  const t = e.target.closest('button, a, [data-nav], [data-genre]');
   if (e.target.id === 'modal') return closeModal();
   if (!t) return;
   const d = t.dataset;
   try {
     if (d.nav) { e.preventDefault(); return go(d.nav); }
+    if ('genre' in d) { state.genre = d.genre; return loadMovies(); }
     if ('close' in d) return closeModal();
     if (t.id === 'btn-logout') return logout();
     if (d.movie) return loadShowtimes(d.movie);
@@ -519,6 +544,11 @@ document.addEventListener('click', async (e) => {
     }
     if (d.adminCancel) return cancelBooking(d.adminCancel, () => loadAdmin('bookings'));
   } catch (err) { toast(err.message, true); }
+});
+
+// Tim kiem ngay khi go, khong can tai lai tu server
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'movie-search') renderMovieGrid();
 });
 
 document.addEventListener('submit', async (e) => {

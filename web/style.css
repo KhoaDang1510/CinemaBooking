@@ -77,6 +77,23 @@ h2 { margin-top: 28px; }
 .hero h1 { margin: 0 0 8px; font-size: 32px; }
 .hero p { margin: 0; color: var(--muted); }
 
+/* ---------- Bo loc the loai ---------- */
+.filters { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+.filters input { max-width: 420px; margin: 0; }
+.genre-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.genre-chip {
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+  padding: 7px 14px; border-radius: 999px; cursor: pointer;
+}
+.genre-chip:hover { color: var(--text); border-color: #4a5160; }
+.genre-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.card-genres { display: flex; flex-wrap: wrap; gap: 6px; }
+.genre-tag {
+  font-size: 12px; padding: 2px 8px; border-radius: 999px; cursor: pointer;
+  background: var(--panel-2); color: var(--muted);
+}
+.genre-tag:hover { color: var(--text); }
+
 /* ---------- The phim ---------- */
 .movie-grid {
   display: grid; gap: 20px;

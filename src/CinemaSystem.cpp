@@ -327,11 +327,20 @@ std::optional<UserView> CinemaSystem::getUser(const std::string& token) const {
 // ============================================================
 // Xem thong tin
 // ============================================================
-std::vector<Movie> CinemaSystem::getMovies() const {
+std::vector<Movie> CinemaSystem::getMovies(const std::string& genre) const {
     std::lock_guard<std::mutex> lock(mtx);
     std::vector<Movie> list;
-    for (const auto& kv : movies) list.push_back(kv.second);
+    for (const auto& kv : movies)
+        if (genre.empty() || kv.second.hasGenre(genre)) list.push_back(kv.second);
     return list;
+}
+
+std::vector<std::string> CinemaSystem::getGenres() const {
+    std::lock_guard<std::mutex> lock(mtx);
+    std::set<std::string> genres;   // set tu loai bo trung lap va sap xep
+    for (const auto& kv : movies)
+        for (const auto& g : kv.second.getGenreList()) genres.insert(g);
+    return std::vector<std::string>(genres.begin(), genres.end());
 }
 
 std::vector<RoomView> CinemaSystem::getRooms() const {

@@ -21,6 +21,21 @@ std::string Movie::getDescription() const { return description; }
 int Movie::getDuration() const { return duration; }
 std::string Movie::getPoster() const { return poster; }
 
+std::vector<std::string> Movie::getGenreList() const {
+    std::vector<std::string> list;
+    for (const auto& g : text::split(genre, ',')) {
+        std::string t = text::trim(g);
+        if (!t.empty()) list.push_back(t);
+    }
+    return list;
+}
+
+bool Movie::hasGenre(const std::string& g) const {
+    for (const auto& item : getGenreList())
+        if (item == g) return true;
+    return false;
+}
+
 void Movie::setTitle(const std::string& t) {
     text::check(t, "Ten phim");
     title = t;

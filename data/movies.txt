@@ -2,3 +2,4 @@ M001|Dune: Part Two|Khoa học viễn tưởng|166|Paul Atreides cùng người 
 M002|Inside Out 2|Hoạt hình|96|Những cảm xúc mới xuất hiện khi Riley bước vào tuổi dậy thì.|insideout2.jpg
 M003|Lật Mặt 7: Một Điều Ước|Gia đình|138|Câu chuyện cảm động về người mẹ già và những người con.|latmat7.jpg
 M004|Godzilla x Kong: The New Empire|Hành động|115|Hai quái vật huyền thoại hợp sức trước mối đe dọa mới.|godzilla.jpg
+M005|The Shining (1980)|Kinh dị |146||Theshinning(1980).jpg

@@ -271,8 +271,20 @@ void WebServer::run(int port) {
     });
 
     // ---------------- Thong tin cong khai ----------------
-    CROW_ROUTE(app, "/api/movies")([this] {
-        return ok(toJsonList(cinema.getMovies()));
+    // /api/movies?genre=Hoat%20hinh -> chi lay phim thuoc the loai do
+    CROW_ROUTE(app, "/api/movies")([this](const crow::request& req) {
+        const char* genre = req.url_params.get("genre");
+        return ok(toJsonList(cinema.getMovies(genre ? genre : "")));
+    });
+
+    CROW_ROUTE(app, "/api/genres")([this] {
+        json::list list;
+        for (const auto& g : cinema.getGenres()) {
+            json item;
+            item = g;
+            list.push_back(std::move(item));
+        }
+        return ok(json(std::move(list)));
     });
 
     CROW_ROUTE(app, "/api/showtimes")([this](const crow::request& req) {

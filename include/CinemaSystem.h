@@ -106,7 +106,8 @@ public:
     std::optional<UserView> getUser(const std::string& token) const;
 
     // ---- Xem thong tin (khong can dang nhap) ----
-    std::vector<Movie> getMovies() const;
+    std::vector<Movie> getMovies(const std::string& genre = "") const;   // genre rong = tat ca
+    std::vector<std::string> getGenres() const;                          // cac the loai, khong trung
     std::vector<RoomView> getRooms() const;
     std::vector<ShowtimeView> getShowtimes(const std::string& movieId, bool onlyUpcoming) const;
     ShowtimeView getShowtime(const std::string& showtimeId) const;

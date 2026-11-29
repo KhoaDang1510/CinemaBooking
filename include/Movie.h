@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <iostream>
+#include <vector>
 
 // ============================================================
 // Lop Movie: the hien DONG GOI - thuoc tinh private,
@@ -22,6 +23,11 @@ public:
     std::string getDescription() const;
     int getDuration() const;
     std::string getPoster() const;
+
+    // Mot phim co the thuoc nhieu the loai, ngan cach bang dau phay:
+    // "Hanh dong, Phieu luu" -> {"Hanh dong", "Phieu luu"}
+    std::vector<std::string> getGenreList() const;
+    bool hasGenre(const std::string& g) const;
 
     void setTitle(const std::string& t);
     void setGenre(const std::string& g);

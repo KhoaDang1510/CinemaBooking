@@ -17,6 +17,14 @@ inline std::vector<std::string> split(const std::string& line, char delim) {
     return parts;
 }
 
+// Bo khoang trang dau/cuoi: "  Hai " -> "Hai"
+inline std::string trim(const std::string& s) {
+    size_t b = s.find_first_not_of(" \t");
+    if (b == std::string::npos) return "";
+    size_t e = s.find_last_not_of(" \t");
+    return s.substr(b, e - b + 1);
+}
+
 // Khong cho phep ky tu '|' va xuong dong vi se lam hong file du lieu
 inline void check(const std::string& value, const std::string& field, bool allowEmpty = false) {
     if (!allowEmpty && value.empty())
