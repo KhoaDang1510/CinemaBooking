@@ -41,3 +41,4 @@ public:
     std::string toLine() const;
     static Booking fromLine(const std::string& line);
 };
+
