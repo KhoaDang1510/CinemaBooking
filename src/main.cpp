@@ -1,8 +1,9 @@
 #include "CinemaSystem.h"
 #include "WebServer.h"
 #include <iostream>
+#include <filesystem>
 
-// DATA_DIR va WEB_DIR duoc CMakeLists.txt khai bao (duong dan tuyet doi toi thu muc du an)
+// DATA_DIR va WEB_DIR duoc CMakeLists.txt khai bao (duong dan luc build)
 #ifndef DATA_DIR
 #define DATA_DIR "data"
 #endif
@@ -11,11 +12,17 @@
 #endif
 
 int main() {
+    // Neu canh file chay co san thu muc web (ban phat hanh) thi dung no,
+    // con khong thi dung duong dan luc build (khi chay trong VS Code)
+    std::string webDir = WEB_DIR, dataDir = DATA_DIR;
+    if (std::filesystem::exists("web/index.html")) {
+        webDir = "web";
+        dataDir = "data";
+    }
     try {
-        CinemaSystem cinema(DATA_DIR);   // tang nghiep vu
-        cinema.load();                   // doc du lieu tu file (lan dau se tao du lieu mau)
-
-        WebServer server(cinema, WEB_DIR);   // tang giao dien
+        CinemaSystem cinema(dataDir);   // tang nghiep vu
+        cinema.load();                  // doc du lieu tu file
+        WebServer server(cinema, webDir);   // tang giao dien
         server.run(8080);
     } catch (const std::exception& e) {
         std::cerr << "Loi khoi dong: " << e.what() << "\n";

@@ -4,6 +4,10 @@
 
 ## 1. Cách chạy
 
+> ⚠️ Không mở trực tiếp `index.html`. Phải chạy `cinema.exe` trước rồi mới vào http://localhost:8080
+
+**Cách nhanh (Windows, không cần cài gì):** vào mục **Releases** bên phải trang GitHub → tải `CinemaBooking_Release.zip` → giải nén → nhấp đúp `cinema.exe` → mở http://localhost:8080
+
 1. Đặt file `crow_all.h` (Crow v1.3.x) vào thư mục `include/`.
 2. Cài Asio. Trong MSYS2 UCRT64, chạy: `pacman -S --needed mingw-w64-ucrt-x86_64-asio`
 3. Trong VS Code, chạy **CMake: Delete Cache and Reconfigure**, sau đó **Build** rồi **▶ Run**.
